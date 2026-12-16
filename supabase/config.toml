@@ -1,0 +1,16 @@
+project_id = "libripulse"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[auth]
+enabled = true
+enable_signup = true
+enable_anonymous_sign_ins = true
+
+[functions.portal-auth]
+verify_jwt = false

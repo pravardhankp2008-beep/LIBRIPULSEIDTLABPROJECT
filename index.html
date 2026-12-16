@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="LibriPulse — Automated Smart Campus Library System with Supabase Auth, RLS &amp; Live QR Circulation. VCET Puttur." />
+  <meta name="author" content="Team LibriPulse — VCET Puttur CSE" />
+  <meta name="theme-color" content="#111a2e" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net; media-src 'self' blob:;" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='monospace' font-size='30' font-weight='700' fill='white'%3ELP%3C/text%3E%3C/svg%3E" />
+
+  <title>LibriPulse | Smart Campus Library System</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ================================================================== -->
+  <!--  HEADER                                                            -->
+  <!-- ================================================================== -->
+  <header id="app-header">
+    <div class="header-top-bar">
+      <div class="header-badge" id="dept-badge">VCET PUTTUR &bull; CSE DEPARTMENT</div>
+      <div id="session-badge-container" class="session-badge-container hidden">
+        <button id="btn-open-my-card" class="session-identity-pill session-pill-btn" type="button" title="View Digital Library Card &amp; Audit History"></button>
+        <button id="btn-session-logout" class="btn btn-sm btn-logout" type="button">Logout</button>
+      </div>
+    </div>
+
+    <h1 class="header-title" id="app-title">
+      <span class="title-accent">LIBRI</span>PULSE
+    </h1>
+    <p class="header-subtitle" id="app-subtitle">
+      Smart Campus Library System &amp; Mutual Verification Architecture
+    </p>
+    <div class="header-glow" aria-hidden="true"></div>
+  </header>
+
+  <!-- ================================================================== -->
+  <!--  LOGIN GATE (UNAUTHENTICATED SCREEN)                               -->
+  <!-- ================================================================== -->
+  <div id="login-gate-section" class="login-gate-section">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <div class="auth-badge">SUPABASE ZERO-TRUST AUTH &bull; TERMINAL</div>
+        <h2 class="auth-title">System Entrance Gate</h2>
+        <p class="auth-subtitle">Select your clearance portal to access LibriPulse</p>
+      </div>
+
+      <div id="supabase-config-warning" class="auth-error-box hidden" style="margin: 16px 20px 0;" role="alert"></div>
+      <div id="backend-mode-banner" class="auth-info-box hidden" style="margin: 12px 20px 0;" role="status"></div>
+
+      <!-- Auth Role Toggle Tabs -->
+      <div class="auth-tab-bar">
+        <button id="tab-auth-student" class="auth-tab-btn active" type="button" data-role="student">
+          🎓 Student
+        </button>
+        <button id="tab-auth-librarian" class="auth-tab-btn" type="button" data-role="librarian">
+          🛡️ Librarian
+        </button>
+        <button id="tab-auth-developer" class="auth-tab-btn" type="button" data-role="developer">
+          🛠️ Developer
+        </button>
+      </div>
+
+      <!-- Tab A: Student Login Form -->
+      <form id="auth-form-student" class="auth-form">
+        <div class="input-field-group">
+          <label for="student-usn-input" class="input-label">COLLEGE USN OR EMAIL</label>
+          <input
+            type="text"
+            id="student-usn-input"
+            class="brutalist-input"
+            placeholder="Enter USN or registered email..."
+            value=""
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="input-field-group">
+          <label for="student-pin-input" class="input-label">PASSWORD / PIN (MIN 6 CHARS)</label>
+          <div class="password-input-wrapper">
+            <input
+              type="password"
+              id="student-pin-input"
+              class="brutalist-input"
+              placeholder="Enter password (min 6 characters)..."
+              value=""
+              minlength="6"
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" class="btn-toggle-password" data-target="student-pin-input" aria-label="Toggle password visibility">
+              <span class="eye-icon">👁️</span>
+              <span class="toggle-label">Show</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-student-login" class="btn btn-primary btn-full btn-glow" type="submit">
+          Enter Student Terminal &rarr;
+        </button>
+
+        <button id="btn-guest-mode-student" class="btn btn-secondary btn-full" type="button">
+          🚀 Guest Mode (Anonymous Student Session)
+        </button>
+
+        <button id="btn-open-student-self-reg" class="btn btn-secondary btn-full" type="button">
+          + Register New Student Account
+        </button>
+
+        <div id="student-auth-error" class="auth-error-box hidden" role="alert"></div>
+      </form>
+
+      <!-- Tab B: Librarian Login Form -->
+      <form id="auth-form-librarian" class="auth-form hidden">
+        <div class="staff-clearance-badge">VERIFIED STAFF CLEARANCE REQUIRED</div>
+
+        <div class="input-field-group">
+          <label for="librarian-id-input" class="input-label">STAFF EMAIL (FOR DIRECT AUTH) &mdash; OPTIONAL WITH PASSKEY</label>
+          <input
+            type="email"
+            id="librarian-id-input"
+            class="brutalist-input"
+            placeholder="staff@institution.edu (leave blank for passkey)"
+            value=""
+            autocomplete="username"
+          />
+        </div>
+
+        <div class="input-field-group">
+          <label for="librarian-passkey-input" class="input-label">STAFF PASSWORD OR MASTER PASSKEY</label>
+          <div class="password-input-wrapper">
+            <input
+              type="password"
+              id="librarian-passkey-input"
+              class="brutalist-input"
+              placeholder="Enter staff password or passkey..."
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" class="btn-toggle-password" data-target="librarian-passkey-input" aria-label="Toggle password visibility">
+              <span class="eye-icon">👁️</span>
+              <span class="toggle-label">Show</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-librarian-login" class="btn btn-primary btn-full" type="submit">
+          Authorize Desk Session &rarr;
+        </button>
+
+        <div id="librarian-auth-error" class="auth-error-box hidden" role="alert"></div>
+      </form>
+
+      <!-- Tab C: Developer Login Form (Passcode Only) -->
+      <form id="auth-form-developer" class="auth-form hidden">
+        <div class="dev-clearance-badge">DEVELOPER MODE &bull; SERVER-VERIFIED ACCESS</div>
+
+        <div class="input-field-group">
+          <label for="dev-passkey-input" class="input-label">DEVELOPER ACCESS CODE</label>
+          <div class="password-input-wrapper">
+            <input
+              type="password"
+              id="dev-passkey-input"
+              class="brutalist-input"
+              placeholder="Enter developer access code..."
+              autocomplete="off"
+              required
+            />
+            <button type="button" class="btn-toggle-password" data-target="dev-passkey-input" aria-label="Toggle password visibility">
+              <span class="eye-icon">👁️</span>
+              <span class="toggle-label">Show</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-developer-login" class="btn btn-primary btn-full btn-glow" type="submit">
+          Unlock Developer Console &rarr;
+        </button>
+
+        <div id="developer-auth-error" class="auth-error-box hidden" role="alert"></div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!--  AUTHENTICATED APP CONTAINER                                       -->
+  <!-- ================================================================== -->
+  <div id="authenticated-app-container" class="authenticated-app-container hidden">
+
+    <!-- NAVIGATION TABS -->
+    <nav id="tab-bar" aria-label="Main navigation">
+      <button class="tab-btn active" data-tab="catalog" id="tab-catalog" aria-selected="true" role="tab">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="tab-label-full">1. Book Catalog</span>
+        <span class="tab-label-short">Catalog</span>
+      </button>
+      <button class="tab-btn" data-tab="holds" id="tab-holds" aria-selected="false" role="tab">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h10M7 12h10M7 17h10"/></svg>
+        <span class="tab-label-full">2. QR Holds &amp; Timers</span>
+        <span class="tab-label-short">QR Holds</span>
+      </button>
+      <button class="tab-btn" data-tab="community" id="tab-community" aria-selected="false" role="tab">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="tab-label-full">3. Events &amp; Club</span>
+        <span class="tab-label-short">Events</span>
+      </button>
+      <button class="tab-btn" data-tab="librarian" id="tab-librarian" aria-selected="false" role="tab">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        <span class="tab-label-full" id="tab-librarian-label">Librarian Desk Terminal</span>
+        <span class="tab-label-short">Desk</span>
+      </button>
+      <button class="tab-btn hidden" data-tab="developer" id="tab-developer" aria-selected="false" role="tab">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span class="tab-label-full">5. Developer Console</span>
+        <span class="tab-label-short">Dev</span>
+      </button>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main id="main-content">
+
+      <!-- TAB 1 : CATALOG -->
+      <section id="section-catalog" class="tab-section active" aria-labelledby="tab-catalog">
+
+        <!-- Student Metric Cards -->
+        <div class="metrics-row" id="student-metrics">
+          <div class="metric-card" id="metric-loyalty">
+            <div class="metric-ring" id="loyalty-ring">
+              <svg viewBox="0 0 120 120">
+                <circle class="ring-bg" cx="60" cy="60" r="52" />
+                <circle class="ring-fill" cx="60" cy="60" r="52" id="loyalty-ring-fill" />
+              </svg>
+              <span class="ring-value" id="loyalty-value">--</span>
+            </div>
+            <div class="metric-label">Loyalty Score</div>
+            <div class="metric-sub-pill" id="loyalty-tier-pill">Tier: --</div>
+          </div>
+
+          <div class="metric-card" id="metric-borrows">
+            <div class="metric-big-number" id="borrows-value">-</div>
+            <div class="metric-label">Active Borrows</div>
+            <div class="metric-sub-pill" id="borrows-status-pill">No Active Loans</div>
+          </div>
+
+          <div class="metric-card" id="metric-quota">
+            <div class="metric-fraction">
+              <span class="frac-num" id="quota-used">-</span>
+              <span class="frac-sep">/</span>
+              <span class="frac-den" id="quota-max">-</span>
+            </div>
+            <div class="metric-label">Book Quota</div>
+            <button id="btn-metric-my-card" class="btn btn-sm btn-secondary" type="button">🪪 Digital ID Card</button>
+          </div>
+        </div>
+
+        <!-- Book Cards Grid -->
+        <div class="section-heading-row">
+          <h2 class="section-heading" id="catalog-heading">
+            <span class="heading-dot"></span>Library Catalog
+          </h2>
+          <span class="catalog-count-badge" id="catalog-count-badge">0 Books</span>
+        </div>
+
+        <div class="catalog-controls">
+          <div class="catalog-search-row">
+            <div class="search-input-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" id="catalog-search" class="brutalist-input search-input" placeholder="Search by title, author, ID, category, or rack...">
+              <button id="btn-clear-search" class="btn-clear-input hidden" type="button" aria-label="Clear search">&times;</button>
+            </div>
+            <div class="catalog-selects">
+              <select id="catalog-availability-filter" class="styled-select compact-select" aria-label="Filter by availability">
+                <option value="all">All Statuses</option>
+                <option value="available">Available Now</option>
+                <option value="mine">My Borrows &amp; Holds</option>
+              </select>
+              <select id="catalog-sort" class="styled-select compact-select" aria-label="Sort books">
+                <option value="default">Sort: Default</option>
+                <option value="available-first">Available First</option>
+                <option value="title-asc">Title (A–Z)</option>
+                <option value="id-asc">Book ID</option>
+              </select>
+            </div>
+          </div>
+          <div class="filter-pills" id="catalog-filters">
+            <button class="pill active" data-category="All">All</button>
+          </div>
+        </div>
+
+        <div id="catalog-container" class="book-grid"></div>
+
+      </section>
+
+      <!-- TAB 2 : QR HOLDS & TIMERS -->
+      <section id="section-holds" class="tab-section" aria-labelledby="tab-holds">
+
+        <h2 class="section-heading">
+          <span class="heading-dot"></span>QR Holds &amp; Active Circulation Timers
+        </h2>
+
+        <!-- Scanner Controls -->
+        <div class="scanner-panel" id="scanner-panel">
+
+          <div class="scanner-camera-row">
+            <button id="btn-dummy-camera" class="btn btn-primary btn-glow btn-camera" type="button">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Open Live Camera Scanner
+            </button>
+            <button id="btn-upload-qr-direct" class="btn btn-secondary" type="button">
+              🖼️ Scan QR / Barcode Image
+            </button>
+            <input type="file" id="direct-qr-upload-input" accept="image/*" class="hidden" />
+            <span id="camera-scan-status-text" class="camera-status-label">Scan any book barcode or LibriPulse QR code</span>
+          </div>
+
+          <div class="scanner-manual-row">
+            <div class="input-field-group" style="flex:1; min-width:200px;">
+              <label for="manual-barcode-input" class="input-label">ENTER BOOK SERIAL NUMBER / BARCODE OR QR TOKEN</label>
+              <input
+                type="text"
+                id="manual-barcode-input"
+                class="brutalist-input"
+                placeholder="Enter Book ID or paste MUTUAL_VERIFY_HOLD payload"
+                list="book-id-suggestions"
+              />
+              <datalist id="book-id-suggestions"></datalist>
+            </div>
+            <button id="btn-lookup-hold" class="btn btn-primary" type="button">
+              🔍 Lookup / Hold Book
+            </button>
+          </div>
+
+          <div id="barcode-lookup-result" class="lookup-result-card hidden"></div>
+
+          <div class="scanner-controls" style="margin-top:var(--sp-4);">
+            <label for="hold-book-select" class="select-label">Select Book ID for Desk QR Verification
+              <select id="hold-book-select" class="styled-select">
+                <option value="" disabled selected>-- Choose a book --</option>
+              </select>
+            </label>
+
+            <button id="btn-scan-qr" class="btn btn-primary btn-glow" type="button">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3h-3M14 20h3M20 20h0"/></svg>
+              Generate Verification QR
+            </button>
+          </div>
+
+          <div id="scan-status" class="alert-box alert-hidden" role="status" aria-live="polite">
+            <span id="scan-status-icon" class="alert-icon"></span>
+            <span id="scan-status-text">Ready to scan...</span>
+          </div>
+        </div>
+
+        <div class="holds-filter-bar" id="holds-filter-bar">
+          <button class="pill active" data-holds-filter="all" type="button">All Circulation</button>
+          <button class="pill" data-holds-filter="mine" type="button">My Borrows &amp; Holds</button>
+          <button class="pill" data-holds-filter="borrowed" type="button">Checked Out</button>
+          <button class="pill" data-holds-filter="overdue" type="button">Overdue</button>
+          <button class="pill" data-holds-filter="waitlisted" type="button">Waitlisted</button>
+        </div>
+
+        <div class="table-wrapper" id="holds-table-wrapper">
+          <table id="holds-table" class="data-table">
+            <thead>
+              <tr>
+                <th>Book ID</th>
+                <th>Title</th>
+                <th>Status</th>
+                <th>Current Holder</th>
+                <th>Due / Hold Timer</th>
+                <th>Waitlist Queue</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="holds-table-body"></tbody>
+          </table>
+        </div>
+
+      </section>
+
+      <!-- TAB 3 : COMMUNITY & EVENTS -->
+      <section id="section-community" class="tab-section" aria-labelledby="tab-community">
+
+        <div class="section-heading-row">
+          <h2 class="section-heading">
+            <span class="heading-dot"></span>Campus Reading Clubs &amp; Literary Events
+          </h2>
+          <button id="btn-open-create-event" class="btn btn-primary btn-sm hidden" type="button">
+            + Create Event
+          </button>
+        </div>
+
+        <div id="events-container" class="events-grid"></div>
+
+      </section>
+
+      <!-- TAB 4 : LIBRARIAN DESK TERMINAL -->
+      <section id="section-librarian" class="tab-section" aria-labelledby="tab-librarian">
+
+        <div id="admin-dashboard" class="admin-dashboard">
+
+          <div class="admin-top-panel">
+            <h2 class="section-heading">
+              <span class="heading-dot"></span>Librarian Terminal &amp; Control Desk
+            </h2>
+
+            <div class="admin-quick-stats">
+              <div class="admin-stat-pill">
+                <span>Clearance:</span> <strong>SUPABASE STAFF VERIFIED</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="metrics-row admin-metrics-row" id="librarian-metrics">
+            <div class="metric-card">
+              <div class="metric-big-number" id="lib-stat-books">-</div>
+              <div class="metric-label">Total Books</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-big-number" id="lib-stat-issued">-</div>
+              <div class="metric-label">Issued Books</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-big-number" id="lib-stat-overdue">-</div>
+              <div class="metric-label">Overdue Loans</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-big-number" id="lib-stat-students">-</div>
+              <div class="metric-label">Registered Students</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-big-number" id="lib-stat-waitlists">-</div>
+              <div class="metric-label">Active Waitlists</div>
+            </div>
+          </div>
+
+          <!-- 0. MUTUAL QR DESK VERIFICATION TERMINAL -->
+          <div class="admin-card-section desk-verify-section">
+            <div class="inventory-mgmt-header">
+              <h3 class="admin-subheading"><span class="heading-dot"></span>📷 Mutual QR Handshake Desk</h3>
+              <span class="inventory-mgmt-badge">LIVE VERIFIER</span>
+            </div>
+            <p class="inventory-mgmt-desc">Scan a student's Hold Verification QR code with the camera or paste a QR payload to validate eligibility and complete issue/return instantaneously.</p>
+            <div class="desk-verify-controls">
+              <button id="btn-librarian-scan-qr" class="btn btn-primary btn-glow" type="button">
+                📷 Scan Student QR with Camera
+              </button>
+              <div class="desk-verify-input-wrap">
+                <input type="text" id="desk-qr-payload-input" class="brutalist-input" placeholder='Paste QR payload JSON or Book ID' />
+                <button id="btn-desk-verify-payload" class="btn btn-secondary" type="button">Verify Token</button>
+              </div>
+            </div>
+            <div id="desk-verify-result" class="lookup-result-card hidden" style="margin-top: var(--sp-4); margin-bottom: 0;"></div>
+          </div>
+
+          <!-- 0B. LIBRARIAN QR CODE GENERATOR & DOWNLOAD STUDIO -->
+          <div class="admin-card-section qr-studio-section" id="librarian-qr-studio">
+            <div class="inventory-mgmt-header">
+              <h3 class="admin-subheading"><span class="heading-dot"></span>🖨️ Librarian QR Code Generator &amp; Label Studio</h3>
+              <span class="inventory-mgmt-badge">PNG &amp; SVG EXPORT</span>
+            </div>
+            <p class="inventory-mgmt-desc">Generate scannable QR codes for any catalog book, registered student ID, shelf rack, or custom text/URL, and download printable PNG labels or vector SVG files.</p>
+
+            <div class="qr-studio-grid">
+              <div class="qr-studio-controls">
+                <div class="qr-studio-row">
+                  <div class="input-field-group">
+                    <label for="lib-qr-source-type" class="input-label">QR SOURCE TYPE</label>
+                    <select id="lib-qr-source-type" class="styled-select">
+                      <option value="custom">Custom Text / URL / Rack Tag</option>
+                      <option value="book">Book From Catalog</option>
+                      <option value="student">Registered Student ID</option>
+                    </select>
+                  </div>
+                  <div class="input-field-group hidden" id="lib-qr-entity-wrap">
+                    <label for="lib-qr-entity-select" class="input-label" id="lib-qr-entity-label">SELECT ITEM</label>
+                    <select id="lib-qr-entity-select" class="styled-select"></select>
+                  </div>
+                </div>
+
+                <div class="input-field-group">
+                  <label for="lib-qr-payload-input" class="input-label">QR CONTENT / PAYLOAD</label>
+                  <input type="text" id="lib-qr-payload-input" class="brutalist-input" placeholder="Enter Book ID, URL, rack code, or verification payload..." />
+                </div>
+
+                <div class="qr-studio-row">
+                  <div class="input-field-group">
+                    <label for="lib-qr-caption-input" class="input-label">LABEL TITLE (ON DOWNLOADED PNG)</label>
+                    <input type="text" id="lib-qr-caption-input" class="brutalist-input" placeholder="Optional label heading..." />
+                  </div>
+                  <div class="input-field-group">
+                    <label for="lib-qr-subcaption-input" class="input-label">LABEL SUBTITLE</label>
+                    <input type="text" id="lib-qr-subcaption-input" class="brutalist-input" placeholder="Optional shelf / secondary info..." />
+                  </div>
+                </div>
+
+                <div class="qr-studio-row">
+                  <div class="input-field-group">
+                    <label for="lib-qr-size-select" class="input-label">EXPORT RESOLUTION</label>
+                    <select id="lib-qr-size-select" class="styled-select">
+                      <option value="220">Compact (220px)</option>
+                      <option value="340" selected>Standard Label (340px)</option>
+                      <option value="520">Print HD (520px)</option>
+                    </select>
+                  </div>
+                  <div class="input-field-group">
+                    <label for="lib-qr-color-select" class="input-label">QR INK COLOR</label>
+                    <select id="lib-qr-color-select" class="styled-select">
+                      <option value="#111a2e">Deep Ink (#111a2e)</option>
+                      <option value="#4f46e5">Indigo (#4f46e5)</option>
+                      <option value="#0f766e">Teal (#0f766e)</option>
+                      <option value="#000000">Pure Black (#000000)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="qr-studio-actions">
+                  <button id="btn-lib-qr-generate" class="btn btn-primary" type="button">⚡ Render QR</button>
+                  <button id="btn-lib-qr-download-png" class="btn btn-primary btn-glow" type="button">⬇️ Download PNG</button>
+                  <button id="btn-lib-qr-download-svg" class="btn btn-secondary" type="button">⬇️ Download SVG</button>
+                  <button id="btn-lib-qr-copy" class="btn btn-secondary" type="button">📋 Copy Payload</button>
+                </div>
+              </div>
+
+              <div class="qr-studio-preview-box">
+                <div id="lib-qr-preview-wrap" class="qr-studio-canvas-wrap">
+                  <canvas id="lib-qr-preview-canvas" class="hidden"></canvas>
+                  <div id="lib-qr-empty-placeholder" class="qr-empty-placeholder">
+                    <span>📱</span>
+                    <small>Enter text or select a book/student to preview &amp; download QR code</small>
+                  </div>
+                </div>
+                <span id="lib-qr-meta-badge" class="qr-meta-badge hidden">Ready to download</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 1. CIRCULATION POLICY SETTINGS CARD -->
+          <div class="admin-card-section">
+            <h3 class="admin-subheading"><span class="heading-dot"></span>Circulation Policy Settings</h3>
+            <div class="policy-settings-panel">
+              <form id="form-policy-settings" class="policy-form">
+                <div class="policy-inputs-grid">
+                  <div class="input-field-group">
+                    <label for="setting-loan-days" class="input-label">DEFAULT LOAN (DAYS)</label>
+                    <input type="number" id="setting-loan-days" class="brutalist-input" min="0" max="30" value="14" />
+                  </div>
+                  <div class="input-field-group">
+                    <label for="setting-loan-hours" class="input-label">ADDITIONAL LOAN (HOURS)</label>
+                    <input type="number" id="setting-loan-hours" class="brutalist-input" min="0" max="23" value="0" />
+                  </div>
+                  <div class="input-field-group">
+                    <label for="setting-grace-hours" class="input-label">HOLD GRACE PERIOD (HOURS)</label>
+                    <input type="number" id="setting-grace-hours" class="brutalist-input" min="1" max="72" value="24" />
+                  </div>
+                </div>
+                <button id="btn-save-settings" class="btn btn-primary" type="submit">
+                  💾 Update Circulation Policy
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- 2. CATALOG INVENTORY MANAGEMENT -->
+          <div class="admin-card-section inventory-management-section">
+            <div class="inventory-mgmt-header">
+              <h3 class="admin-subheading"><span class="heading-dot"></span>📦 Catalog Inventory Management</h3>
+              <span class="inventory-mgmt-badge">LIVE INVENTORY</span>
+            </div>
+            <p class="inventory-mgmt-desc">Add new books to the campus library database. Entries persist to Supabase PostgreSQL and sync across clients in real time.</p>
+            <div class="add-book-panel">
+              <form id="form-add-book" class="add-book-form">
+                <div class="add-book-inputs-grid">
+                  <div class="input-field-group">
+                    <label for="add-book-id" class="input-label">BOOK ID / SERIAL NO</label>
+                    <input type="text" id="add-book-id" class="brutalist-input" placeholder="e.g. BK001" required />
+                  </div>
+                  <div class="input-field-group">
+                    <label for="add-book-title" class="input-label">TITLE</label>
+                    <input type="text" id="add-book-title" class="brutalist-input" placeholder="Enter book title..." required />
+                  </div>
+                  <div class="input-field-group">
+                    <label for="add-book-author" class="input-label">AUTHOR</label>
+                    <input type="text" id="add-book-author" class="brutalist-input" placeholder="Enter author name..." required />
+                  </div>
+                  <div class="input-field-group">
+                    <label for="add-book-type" class="input-label">BOOK TYPE</label>
+                    <select id="add-book-type" class="styled-select">
+                      <option value="Academic">Academic</option>
+                      <option value="Non-Academic">Non-Academic</option>
+                    </select>
+                  </div>
+                  <div class="input-field-group">
+                    <label for="add-book-subject" class="input-label">CATEGORY / DOMAIN</label>
+                    <input type="text" id="add-book-subject" class="brutalist-input" placeholder="e.g. Computer Science" />
+                  </div>
+                  <div class="input-field-group">
+                    <label for="add-book-shelf" class="input-label">SHELF RACK LOCATION</label>
+                    <input type="text" id="add-book-shelf" class="brutalist-input" placeholder="e.g. Rack A1 — Shelf 2" />
+                  </div>
+                </div>
+                <button id="btn-add-book" class="btn btn-primary btn-glow" type="submit">
+                  + Add Book to System
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- 3. INVENTORY & ISSUE CONTROLS TABLE -->
+          <div class="admin-card-section">
+            <h3 class="admin-subheading"><span class="heading-dot"></span>Live Book Inventory &amp; Issue Controls</h3>
+            <div class="table-wrapper" id="admin-table-wrapper">
+              <table id="admin-table" class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Author</th>
+                    <th>Category</th>
+                    <th>Shelf Rack</th>
+                    <th>Status</th>
+                    <th>Holder / Due Timer</th>
+                    <th>Waitlist Queue</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 4. REGISTERED STUDENTS DIRECTORY -->
+          <div class="admin-card-section">
+            <div class="inventory-mgmt-header" style="margin-bottom: var(--sp-4);">
+              <h3 class="admin-subheading" style="margin-bottom: 0;"><span class="heading-dot"></span>Registered Students Directory &amp; Audit Review</h3>
+              <button id="btn-open-register-student" class="btn btn-sm btn-primary" type="button">+ Register Student</button>
+            </div>
+            <div class="table-wrapper" id="students-table-wrapper">
+              <table id="students-directory-table" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Card Serial ID</th>
+                    <th>College USN</th>
+                    <th>Student Name</th>
+                    <th>Branch / Sem</th>
+                    <th>Loyalty Score</th>
+                    <th>Quota Unlocked</th>
+                    <th>Active Borrows</th>
+                    <th>Profile Review</th>
+                  </tr>
+                </thead>
+                <tbody id="students-directory-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 5. SYSTEM MAINTENANCE -->
+          <div class="admin-maintenance-row">
+            <div class="db-reset-card">
+              <h4>Database Export &amp; Catalog Reset</h4>
+              <p>Export a JSON snapshot of the library database or wipe catalog books, loans, and events back to an empty state.</p>
+              <div class="maintenance-actions">
+                <button id="btn-export-db" class="btn btn-secondary" type="button">
+                  ⬇️ Export JSON Snapshot
+                </button>
+                <button id="btn-reset-db" class="btn btn-danger" type="button">
+                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                  Wipe Catalog &amp; Events
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- TAB 5 : DEVELOPER CONSOLE (SERVER-VERIFIED) -->
+      <section id="section-developer" class="tab-section" aria-labelledby="tab-developer">
+        <div class="admin-dashboard">
+          <div class="admin-top-panel">
+            <h2 class="section-heading">
+              <span class="heading-dot"></span>Developer Console &amp; System Diagnostics
+            </h2>
+            <div class="admin-quick-stats">
+              <div class="admin-stat-pill dev-stat-pill">
+                <span>Mode:</span> <strong>DEVELOPER VERIFIED</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="metrics-row admin-metrics-row" id="dev-diagnostics-row">
+            <div class="metric-card">
+              <div class="metric-big-number" id="dev-stat-storage">-</div>
+              <div class="metric-label">Snapshot Size</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-big-number" id="dev-stat-barcode">-</div>
+              <div class="metric-label">BarcodeDetector API</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-big-number" id="dev-stat-camera">-</div>
+              <div class="metric-label">Camera MediaAPI</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-big-number" id="dev-stat-role">DEV</div>
+              <div class="metric-label">Verified Role</div>
+            </div>
+          </div>
+
+          <div class="admin-card-section">
+            <h3 class="admin-subheading"><span class="heading-dot"></span>Quick Navigation</h3>
+            <p class="inventory-mgmt-desc">Jump directly to any terminal view with your verified Developer clearance.</p>
+            <div class="dev-actions-grid">
+              <button id="btn-dev-switch-catalog" class="btn btn-secondary" type="button">📚 Catalog View</button>
+              <button id="btn-dev-switch-holds" class="btn btn-secondary" type="button">📷 QR Holds &amp; Scanner</button>
+              <button id="btn-dev-switch-events" class="btn btn-secondary" type="button">🗓️ Events &amp; Club</button>
+              <button id="btn-dev-switch-desk" class="btn btn-secondary" type="button">🛡️ Librarian Desk &amp; QR Studio</button>
+            </div>
+          </div>
+
+          <div class="admin-card-section">
+            <h3 class="admin-subheading"><span class="heading-dot"></span>Developer Test Utilities (RLS-Authorized)</h3>
+            <p class="inventory-mgmt-desc">Run server-authorized test operations against your Supabase database.</p>
+            <div class="dev-actions-grid">
+              <button id="btn-dev-add-test-book" class="btn btn-primary btn-sm" type="button">+ Insert 1 Test Book</button>
+              <button id="btn-dev-force-overdue" class="btn btn-secondary btn-sm" type="button">⚠️ Make Active Loans Overdue (-2h)</button>
+              <button id="btn-dev-wipe-raw" class="btn btn-danger btn-sm" type="button">🧹 Wipe Catalog &amp; Events</button>
+            </div>
+          </div>
+
+          <div class="admin-card-section">
+            <div class="inventory-mgmt-header" style="margin-bottom: var(--sp-3);">
+              <h3 class="admin-subheading" style="margin-bottom: 0;"><span class="heading-dot"></span>Live Database State Inspector (Read-Only)</h3>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="btn-dev-refresh-json" class="btn btn-sm btn-secondary" type="button">🔄 Refresh</button>
+                <button id="btn-dev-copy-json" class="btn btn-sm btn-secondary" type="button">📋 Copy JSON</button>
+              </div>
+            </div>
+            <textarea id="dev-raw-json-editor" class="dev-json-editor" readonly spellcheck="false" aria-label="Live database state inspector"></textarea>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- ================================================================== -->
+  <!--  LIVE CAMERA & BARCODE/QR SCANNER MODAL                            -->
+  <!-- ================================================================== -->
+  <div id="camera-viewfinder-modal" class="camera-viewfinder-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="camera-modal-title">
+    <div class="camera-modal-card">
+      <div class="modal-header">
+        <div class="camera-header-title-wrap">
+          <span id="camera-live-dot" class="camera-live-dot info"></span>
+          <h3 id="camera-modal-title" class="modal-title">Live Camera Barcode &amp; QR Scanner</h3>
+        </div>
+        <button id="btn-camera-close" class="modal-close" type="button" aria-label="Close camera scanner">&times;</button>
+      </div>
+
+      <div class="camera-modal-body">
+        <div id="camera-stage" class="camera-stage">
+          <video id="camera-video" playsinline muted autoplay></video>
+          <canvas id="camera-overlay-canvas" class="camera-overlay-canvas"></canvas>
+          <canvas id="camera-offscreen-canvas" class="hidden"></canvas>
+
+          <div class="viewfinder-hud" aria-hidden="true">
+            <div class="viewfinder-reticle">
+              <span class="vf-corner tl"></span>
+              <span class="vf-corner tr"></span>
+              <span class="vf-corner bl"></span>
+              <span class="vf-corner br"></span>
+              <div class="viewfinder-laser"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="camera-fallback-panel" class="camera-fallback-panel hidden">
+          <div class="fallback-icon">📷</div>
+          <p id="camera-fallback-reason" class="fallback-reason">Camera unavailable.</p>
+          <div class="fallback-actions">
+            <button id="btn-camera-retry" class="btn btn-sm btn-primary" type="button">🔄 Retry Camera</button>
+            <label class="btn btn-sm btn-secondary" for="camera-fallback-upload">
+              🖼️ Upload QR / Barcode Image
+            </label>
+            <input type="file" id="camera-fallback-upload" accept="image/*" class="hidden" />
+          </div>
+          <div class="fallback-samples-block">
+            <span class="input-label">TEST DECODER WITH REAL CATALOG QR TAGS</span>
+            <div id="camera-sample-strip" class="camera-sample-strip"></div>
+          </div>
+        </div>
+
+        <div class="camera-toolbar">
+          <select id="camera-device-select" class="styled-select compact-select hidden" aria-label="Select camera"></select>
+          <button id="btn-camera-torch" class="btn btn-sm btn-secondary hidden" type="button">🔦 Torch</button>
+          <button id="btn-camera-mirror" class="btn btn-sm btn-secondary" type="button">🪞 Mirror</button>
+          <button id="btn-camera-sound" class="btn btn-sm btn-secondary active" type="button">🔊 Sound On</button>
+          <label class="btn btn-sm btn-secondary" for="camera-image-upload">
+            🖼️ Upload Image
+          </label>
+          <input type="file" id="camera-image-upload" accept="image/*" class="hidden" />
+        </div>
+
+        <p id="viewfinder-status-text" class="camera-status-bar">Initializing camera…</p>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-camera-cancel" class="btn btn-secondary" type="button">Close Camera</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!--  MODAL 1: STUDENT PROFILE & AUDIT REVIEW                           -->
+  <!-- ================================================================== -->
+  <div id="modal-student-profile" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="profile-modal-title" class="modal-title">Student Profile Review</h3>
+        <button id="btn-profile-modal-close" class="modal-close" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body profile-modal-body">
+
+        <div class="profile-summary-header">
+          <div class="profile-card-badge" id="profile-serial-no">--</div>
+          <div class="profile-main-info">
+            <h2 id="profile-name">--</h2>
+            <p id="profile-usn-branch">--</p>
+          </div>
+        </div>
+
+        <div class="profile-stats-grid">
+          <div class="profile-stat-box">
+            <span class="stat-box-label">LOYALTY SCORE</span>
+            <span class="stat-box-val" id="profile-score-val">--/100</span>
+            <div class="score-adjust-group" id="profile-score-adjust-group">
+              <button id="btn-score-penalty" class="btn btn-sm btn-secondary" type="button">-5 Penalty</button>
+              <button id="btn-score-reward" class="btn btn-sm btn-primary" type="button">+10 Reward</button>
+            </div>
+          </div>
+
+          <div class="profile-stat-box">
+            <span class="stat-box-label">UNLOCKED BOOK QUOTA</span>
+            <span class="stat-box-val" id="profile-quota-val">-- Books</span>
+            <small class="stat-box-sub" id="profile-quota-sub">Auto-calculated from score</small>
+          </div>
+        </div>
+
+        <div class="profile-section-block">
+          <h4 class="profile-block-title">Current Active Borrows &amp; Timers</h4>
+          <div id="profile-active-borrows-container"></div>
+        </div>
+
+        <div class="profile-section-block">
+          <h4 class="profile-block-title">Borrowing History &amp; Punctuality Audit Log</h4>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Book ID</th>
+                  <th>Title</th>
+                  <th>Borrowed At</th>
+                  <th>Returned At</th>
+                  <th>Punctuality Status</th>
+                </tr>
+              </thead>
+              <tbody id="profile-history-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button id="btn-profile-modal-dismiss" class="btn btn-secondary" type="button">Close Inspection</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!--  MODAL 2: EDIT / REPLACE BOOK ENTRY                                -->
+  <!-- ================================================================== -->
+  <div id="modal-edit-book" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit / Replace Book Catalog Entry</h3>
+        <button id="btn-edit-modal-close" class="modal-close" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="form-edit-book">
+        <div class="modal-body">
+          <input type="hidden" id="edit-book-id-hidden" />
+          <div class="input-field-group">
+            <label for="edit-book-title" class="input-label">BOOK TITLE</label>
+            <input type="text" id="edit-book-title" class="brutalist-input" required />
+          </div>
+          <div class="input-field-group">
+            <label for="edit-book-author" class="input-label">AUTHOR</label>
+            <input type="text" id="edit-book-author" class="brutalist-input" required />
+          </div>
+          <div class="input-field-group">
+            <label for="edit-book-type" class="input-label">BOOK TYPE</label>
+            <select id="edit-book-type" class="styled-select">
+              <option value="Academic">Academic</option>
+              <option value="Non-Academic">Non-Academic</option>
+            </select>
+          </div>
+          <div class="input-field-group">
+            <label for="edit-book-subject" class="input-label">CATEGORY / DOMAIN</label>
+            <input type="text" id="edit-book-subject" class="brutalist-input" />
+          </div>
+          <div class="input-field-group">
+            <label for="edit-book-shelf" class="input-label">SHELF RACK LOCATION</label>
+            <input type="text" id="edit-book-shelf" class="brutalist-input" placeholder="e.g. Rack A3 — Shelf 2" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-save-edit-book" class="btn btn-primary" type="submit">Save Changes</button>
+          <button id="btn-edit-modal-dismiss" class="btn btn-secondary" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!--  MODAL 3: REAL QR CODE VERIFICATION                                -->
+  <!-- ================================================================== -->
+  <div id="qr-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="qr-modal-title" class="modal-title">Hold Verification QR</h3>
+        <button id="btn-modal-close" class="modal-close" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-info" id="qr-modal-info">Present this QR code at the librarian desk.</p>
+        <div id="qr-code-target" class="qr-target"></div>
+        <div id="qr-summary-meta" class="qr-summary-meta"></div>
+        <details class="qr-payload-details">
+          <summary>View Raw Verification Token</summary>
+          <p class="qr-data-label" id="qr-data-label"></p>
+        </details>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-qr-copy" class="btn btn-secondary btn-sm" type="button">📋 Copy Token</button>
+        <button id="btn-qr-download" class="btn btn-primary btn-sm" type="button">⬇️ Download PNG</button>
+        <button id="btn-qr-download-svg" class="btn btn-secondary btn-sm" type="button">⬇️ Download SVG</button>
+        <button id="btn-modal-dismiss" class="btn btn-secondary btn-sm" type="button">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!--  MODAL 4: ISSUE BOOK TO STUDENT (LIBRARIAN)                        -->
+  <!-- ================================================================== -->
+  <div id="modal-issue-book" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Issue Book at Circulation Desk</h3>
+        <button id="btn-issue-modal-close" class="modal-close" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="form-issue-book">
+        <div class="modal-body">
+          <input type="hidden" id="issue-book-id-hidden" />
+          <div id="issue-book-preview" class="lookup-result-card" style="margin-bottom: var(--sp-4);"></div>
+          <div class="input-field-group">
+            <label for="issue-student-select" class="input-label">SELECT REGISTERED STUDENT</label>
+            <select id="issue-student-select" class="styled-select" required></select>
+          </div>
+          <div class="input-field-group" style="margin-top: var(--sp-3);">
+            <label for="issue-due-preview" class="input-label">COMPUTED DUE TIMESTAMP (ACTIVE POLICY)</label>
+            <input type="text" id="issue-due-preview" class="brutalist-input" readonly />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-confirm-issue" class="btn btn-primary" type="submit">✓ Confirm Issue</button>
+          <button id="btn-issue-modal-dismiss" class="btn btn-secondary" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!--  MODAL 5: BOOK DETAIL & BARCODE LABEL                              -->
+  <!-- ================================================================== -->
+  <div id="modal-book-detail" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="detail-modal-title" class="modal-title">Book Details</h3>
+        <button id="btn-detail-modal-close" class="modal-close" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body" id="book-detail-body"></div>
+      <div class="modal-footer" id="book-detail-footer"></div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!--  MODAL 6: STUDENT DIGITAL LIBRARY CARD                             -->
+  <!-- ================================================================== -->
+  <div id="modal-my-card" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title">🪪 Student Digital Library Card</h3>
+        <button id="btn-my-card-close" class="modal-close" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body" id="my-card-body"></div>
+      <div class="modal-footer">
+        <button id="btn-my-card-dismiss" class="btn btn-secondary" type="button">Close Card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!--  MODAL 7: REGISTER STUDENT                                         -->
+  <!-- ================================================================== -->
+  <div id="modal-register-student" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Register New Student</h3>
+        <button id="btn-register-student-close" class="modal-close" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="form-register-student">
+        <div class="modal-body">
+          <div class="input-field-group">
+            <label for="reg-student-usn" class="input-label">COLLEGE USN</label>
+            <input type="text" id="reg-student-usn" class="brutalist-input" placeholder="Enter student USN..." required />
+          </div>
+          <div class="input-field-group">
+            <label for="reg-student-name" class="input-label">FULL NAME</label>
+            <input type="text" id="reg-student-name" class="brutalist-input" placeholder="Enter student full name..." required />
+          </div>
+          <div class="input-field-group">
+            <label for="reg-student-email" class="input-label">EMAIL (OPTIONAL &mdash; AUTO-GENERATED FROM USN IF BLANK)</label>
+            <input type="email" id="reg-student-email" class="brutalist-input" placeholder="student@institution.edu (optional)" />
+          </div>
+          <div class="input-field-group">
+            <label for="reg-student-branch" class="input-label">DEPARTMENT / BRANCH</label>
+            <input type="text" id="reg-student-branch" class="brutalist-input" value="Computer Science &amp; Engineering" required />
+          </div>
+          <div class="input-field-group">
+            <label for="reg-student-sem" class="input-label">SEMESTER</label>
+            <input type="number" id="reg-student-sem" class="brutalist-input" min="1" max="8" value="5" required />
+          </div>
+          <div class="input-field-group">
+            <label for="reg-student-pin" class="input-label">PASSWORD / PIN (MIN 6 CHARS)</label>
+            <input type="password" id="reg-student-pin" class="brutalist-input" minlength="6" placeholder="At least 6 characters..." required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" type="submit">+ Register Student</button>
+          <button id="btn-register-student-dismiss" class="btn btn-secondary" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!--  MODAL 8: CREATE EVENT (LIBRARIAN)                                 -->
+  <!-- ================================================================== -->
+  <div id="modal-create-event" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Create Campus Reading Event</h3>
+        <button id="btn-create-event-close" class="modal-close" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="form-create-event">
+        <div class="modal-body">
+          <div class="input-field-group">
+            <label for="evt-title" class="input-label">EVENT TITLE</label>
+            <input type="text" id="evt-title" class="brutalist-input" placeholder="Enter event title..." required />
+          </div>
+          <div class="input-field-group">
+            <label for="evt-tag" class="input-label">CLUB / TAG</label>
+            <input type="text" id="evt-tag" class="brutalist-input" value="Campus Reading Event" />
+          </div>
+          <div class="input-field-group">
+            <label for="evt-date" class="input-label">DATE</label>
+            <input type="date" id="evt-date" class="brutalist-input" required />
+          </div>
+          <div class="input-field-group">
+            <label for="evt-time" class="input-label">TIME</label>
+            <input type="text" id="evt-time" class="brutalist-input" placeholder="e.g. 4:00 PM – 5:30 PM" required />
+          </div>
+          <div class="input-field-group">
+            <label for="evt-venue" class="input-label">VENUE</label>
+            <input type="text" id="evt-venue" class="brutalist-input" placeholder="Enter venue..." required />
+          </div>
+          <div class="input-field-group">
+            <label for="evt-capacity" class="input-label">MAX SEATS</label>
+            <input type="number" id="evt-capacity" class="brutalist-input" min="5" max="300" value="30" required />
+          </div>
+          <div class="input-field-group">
+            <label for="evt-desc" class="input-label">DESCRIPTION</label>
+            <input type="text" id="evt-desc" class="brutalist-input" placeholder="Short overview of the session..." required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" type="submit">+ Publish Event</button>
+          <button id="btn-create-event-dismiss" class="btn btn-secondary" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!--  MODAL 9: STYLED CONFIRMATION DIALOG                               -->
+  <!-- ================================================================== -->
+  <div id="modal-confirm" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title" class="modal-title">Confirm Action</h3>
+        <button id="btn-confirm-close" class="modal-close" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-message" class="confirm-modal-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-confirm-cancel" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="btn-confirm-ok" class="btn btn-danger" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <footer id="app-footer">
+    <p>Built with purpose for <strong>VCET Puttur IDT lab project 2026</strong></p>
+    <p class="footer-sub">LibriPulse &mdash; Automated Smart Campus Library System</p>
+  </footer>
+
+  <!-- Supabase SDK + Gitignored Config + QR/Scanner/App Logic -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="qr.js"></script>
+  <script src="scanner.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

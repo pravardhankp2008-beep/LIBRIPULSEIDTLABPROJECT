@@ -1,0 +1,15 @@
+# Environment & Secrets (never commit!)
+.env
+.env.*
+!.env.example
+supabase-config.js
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
