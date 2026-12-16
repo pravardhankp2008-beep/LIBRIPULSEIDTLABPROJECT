@@ -2205,6 +2205,22 @@ body:not(.app-authenticated) {
   padding: 10px 14px;
 }
 
+.runtime-connect-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.runtime-connect-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: rgba(2, 6, 23, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: var(--radius-sm);
+}
+
 .staff-clearance-badge {
   color: #fecaca;
   background: rgba(127, 29, 29, 0.35);

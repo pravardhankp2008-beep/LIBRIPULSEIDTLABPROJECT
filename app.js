@@ -179,24 +179,26 @@ function usnToAuthEmail(identifier) {
    SUPABASE INITIALIZATION & BACKEND API
    ================================================================ */
 function initSupabaseClient() {
+  let stored = {};
+  try {
+    stored = JSON.parse(localStorage.getItem('libripulse_runtime_supabase') || '{}') || {};
+  } catch (e) {}
+
   const cfg = window.LIBRIPULSE_CONFIG || {};
-  const url = String(cfg.supabaseUrl || '').trim();
-  const key = String(cfg.supabasePublishableKey || '').trim();
+  const url = String(cfg.supabaseUrl || stored.supabaseUrl || '').trim();
+  const key = String(cfg.supabasePublishableKey || stored.supabasePublishableKey || '').trim();
   const warningEl = document.getElementById('supabase-config-warning');
+  const connectWrap = document.getElementById('runtime-supabase-connect');
 
   if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-    if (warningEl) {
-      warningEl.textContent = 'Supabase JS SDK failed to load. Check internet connectivity.';
-      warningEl.classList.remove('hidden');
-    }
+    if (warningEl) warningEl.classList.add('hidden');
+    if (connectWrap) connectWrap.classList.add('hidden');
     return false;
   }
 
   if (!url || !key) {
-    if (warningEl) {
-      warningEl.textContent = 'Missing supabase-config.js (copy supabase-config.example.js to supabase-config.js with your Project URL & Publishable Key).';
-      warningEl.classList.remove('hidden');
-    }
+    if (warningEl) warningEl.classList.add('hidden');
+    if (connectWrap) connectWrap.classList.remove('hidden');
     return false;
   }
 
@@ -208,6 +210,7 @@ function initSupabaseClient() {
     }
   });
   if (warningEl) warningEl.classList.add('hidden');
+  if (connectWrap) connectWrap.classList.add('hidden');
   return true;
 }
 
@@ -841,7 +844,7 @@ async function detectBackendMode(sdkReady) {
   if (!sdkReady || !sbClient) {
     backendMode = 'sandbox';
     if (banner) {
-      banner.textContent = 'Local Sandbox Mode active (configure supabase-config.js to connect Supabase).';
+      banner.textContent = 'Running in Local Sandbox Mode (click "Connect Supabase Project" below or configure GitHub Actions Pages for cloud sync).';
       banner.classList.remove('hidden');
     }
     return;
@@ -1134,6 +1137,29 @@ function updateSessionUI() {
 }
 
 function initAuthGate() {
+  const btnRuntimeToggle = $('#btn-toggle-runtime-connect');
+  const formRuntimeConnect = $('#form-runtime-connect');
+  if (btnRuntimeToggle && formRuntimeConnect) {
+    btnRuntimeToggle.addEventListener('click', () => {
+      formRuntimeConnect.classList.toggle('hidden');
+    });
+    formRuntimeConnect.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = ($('#runtime-sb-url')?.value || '').trim();
+      const key = ($('#runtime-sb-key')?.value || '').trim();
+      if (!url || !key) return;
+      try {
+        localStorage.setItem('libripulse_runtime_supabase', JSON.stringify({
+          supabaseUrl: url,
+          supabasePublishableKey: key
+        }));
+      } catch (err) {}
+      const ok = initSupabaseClient();
+      await detectBackendMode(ok);
+      showToast(ok ? 'success' : 'error', ok ? 'Connected to Supabase project!' : 'Could not initialize Supabase client.');
+    });
+  }
+
   const tabStudent = $('#tab-auth-student');
   const tabLibrarian = $('#tab-auth-librarian');
   const tabDeveloper = $('#tab-auth-developer');

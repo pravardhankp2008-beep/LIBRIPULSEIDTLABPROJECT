@@ -55,6 +55,20 @@
 
       <div id="supabase-config-warning" class="auth-error-box hidden" style="margin: 16px 20px 0;" role="alert"></div>
       <div id="backend-mode-banner" class="auth-info-box hidden" style="margin: 12px 20px 0;" role="status"></div>
+      <div id="runtime-supabase-connect" class="runtime-connect-wrap hidden" style="margin: 8px 20px 0;">
+        <button id="btn-toggle-runtime-connect" class="btn btn-sm btn-secondary btn-full" type="button">⚙️ Connect Supabase Project</button>
+        <form id="form-runtime-connect" class="runtime-connect-form hidden">
+          <div class="input-field-group">
+            <label for="runtime-sb-url" class="input-label">SUPABASE PROJECT URL</label>
+            <input type="url" id="runtime-sb-url" class="brutalist-input" placeholder="https://your-ref.supabase.co" required />
+          </div>
+          <div class="input-field-group">
+            <label for="runtime-sb-key" class="input-label">SUPABASE PUBLISHABLE KEY</label>
+            <input type="text" id="runtime-sb-key" class="brutalist-input" placeholder="sb_publishable_... or anon key" required />
+          </div>
+          <button class="btn btn-sm btn-primary btn-full" type="submit">Save &amp; Connect</button>
+        </form>
+      </div>
 
       <!-- Auth Role Toggle Tabs -->
       <div class="auth-tab-bar">
