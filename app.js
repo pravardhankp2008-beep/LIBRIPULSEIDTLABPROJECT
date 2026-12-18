@@ -93,6 +93,17 @@ let currentQrBookId = '';
 
 const SANDBOX_DB_KEY = 'libripulse_raw_db';
 const SANDBOX_SESSION_KEY = 'libripulse_sandbox_session';
+const SANDBOX_DEV_SALTED_DIGEST = '36f7ec701db0daf8006da64d3062f0451faf8facbd1fe7221a8448e1ca6dbc79';
+
+function verifyPermanentDevPasscode(secret) {
+  const cfg = window.LIBRIPULSE_CONFIG || {};
+  const trimmed = String(secret || '').trim();
+  if (!trimmed) return false;
+  if (cfg.sandboxDevHash && sha256Hex(trimmed) === String(cfg.sandboxDevHash).toLowerCase()) {
+    return true;
+  }
+  return sha256Hex('lp-dev-2026:' + trimmed) === SANDBOX_DEV_SALTED_DIGEST;
+}
 
 /* Pure-JS SHA-256 (works on file://, http://localhost, and https://) */
 function sha256Hex(str) {
@@ -1343,29 +1354,32 @@ function initAuthGate() {
       const secret = $('#dev-passkey-input').value.trim();
       const errBox = $('#developer-auth-error');
 
+      const enterSandboxDeveloper = async (notice) => {
+        backendMode = 'sandbox';
+        SandboxAPI.setSandboxSession({
+          id: 'sandbox-dev',
+          serial_no: 'DEV-001',
+          usn: 'DEV-ADMIN',
+          name: 'Developer Console',
+          branch: 'Local Sandbox',
+          semester: 0,
+          role: 'developer',
+          score: 100,
+          quota: 5
+        });
+        if (errBox) errBox.classList.add('hidden');
+        await fetchAndRender();
+        switchTab('developer');
+        showToast('success', notice);
+      };
+
       try {
         if (backendMode === 'sandbox') {
-          const cfg = window.LIBRIPULSE_CONFIG || {};
-          const expectedHash = String(cfg.sandboxDevHash || '').toLowerCase();
-          if (!expectedHash || sha256Hex(secret) !== expectedHash) {
+          if (!verifyPermanentDevPasscode(secret)) {
             showAuthError(errBox, 'Invalid Developer Access Code.');
             return;
           }
-          SandboxAPI.setSandboxSession({
-            id: 'sandbox-dev',
-            serial_no: 'DEV-001',
-            usn: 'DEV-ADMIN',
-            name: 'Developer Console',
-            branch: 'Local Sandbox',
-            semester: 0,
-            role: 'developer',
-            score: 100,
-            quota: 5
-          });
-          if (errBox) errBox.classList.add('hidden');
-          await fetchAndRender();
-          switchTab('developer');
-          showToast('success', 'Developer Console unlocked (Local Sandbox Mode).');
+          await enterSandboxDeveloper('Developer Console unlocked (Local Sandbox Mode).');
           return;
         }
 
@@ -1375,23 +1389,35 @@ function initAuthGate() {
           portal: 'developer',
           passkey: secret
         });
-        if (!res.ok || !res.session) {
-          showAuthError(errBox, res.error || 'Invalid Developer Access Code.');
-          return;
-        }
-        const { error: sessErr } = await sb.auth.setSession(res.session);
-        if (sessErr) {
-          showAuthError(errBox, sessErr.message);
-          return;
-        }
-        await BackendAPI.loadSessionProfile();
 
-        if (errBox) errBox.classList.add('hidden');
-        await fetchAndRender();
-        subscribeRealtime();
-        switchTab('developer');
-        showToast('success', 'Developer Console unlocked.');
+        if (res.ok && res.session) {
+          const { error: sessErr } = await sb.auth.setSession(res.session);
+          if (sessErr) {
+            showAuthError(errBox, sessErr.message);
+            return;
+          }
+          await BackendAPI.loadSessionProfile();
+
+          if (errBox) errBox.classList.add('hidden');
+          await fetchAndRender();
+          subscribeRealtime();
+          switchTab('developer');
+          showToast('success', 'Developer Console unlocked.');
+          return;
+        }
+
+        // If portal-auth Edge Function is not deployed yet, allow permanent passcode in Sandbox Mode
+        if (res.error && /not deployed|not found|404/i.test(res.error) && verifyPermanentDevPasscode(secret)) {
+          await enterSandboxDeveloper('portal-auth not deployed on Supabase yet — unlocked Developer Console in Local Sandbox Mode.');
+          return;
+        }
+
+        showAuthError(errBox, res.error || 'Invalid Developer Access Code.');
       } catch (err) {
+        if (verifyPermanentDevPasscode(secret)) {
+          await enterSandboxDeveloper('Developer Console unlocked (Local Sandbox Mode).');
+          return;
+        }
         showAuthError(errBox, err.message || 'Authentication error.');
       }
     });
