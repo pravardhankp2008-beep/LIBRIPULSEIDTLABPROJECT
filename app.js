@@ -507,13 +507,14 @@ const BackendAPI = {
     const { data, error } = await sb.functions.invoke('portal-auth', { body });
     if (error) {
       let msg = error.message || 'Edge Function error.';
+      const status = error.context && error.context.status;
       try {
         if (error.context && typeof error.context.json === 'function') {
           const parsed = await error.context.json();
-          if (parsed && parsed.error) msg = parsed.error;
+          if (parsed && (parsed.error || parsed.message)) msg = parsed.error || parsed.message;
         }
       } catch (e) {}
-      if (/not found|404|failed to send/i.test(msg)) {
+      if (status === 404 || /requested function was not found|not found|404|failed to send/i.test(msg)) {
         msg = 'portal-auth Edge Function is not deployed on Supabase yet. Deploy it in Supabase Dashboard -> Edge Functions and set DEVELOPER_PASSKEY / LIBRARIAN_PASSKEY secrets.';
       }
       return { ok: false, error: msg };
